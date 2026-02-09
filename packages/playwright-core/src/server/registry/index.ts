@@ -579,7 +579,45 @@ export class Registry {
     const descriptors = readDescriptors(browsersJSON);
     const findExecutablePath = (dir: string, name: keyof typeof EXECUTABLE_PATHS) => {
       const tokens = EXECUTABLE_PATHS[name][shortPlatform];
-      return tokens ? path.join(dir, ...tokens) : undefined;
+      if (!tokens)
+        return undefined;
+
+      const originalPath = path.join(dir, ...tokens);
+
+      // If the file exists, return it
+      if (canAccessFile(originalPath))
+        return originalPath;
+
+      // If PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD is set and file doesn't exist, try to find alternative
+      if (getAsBooleanFromENV('PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD')) {
+        try {
+          const fs = require('fs');
+          const browserCacheDir = path.dirname(dir); // Parent directory of chromium-1210
+          const browserPattern = path.basename(dir).replace(/-\d+$/, ''); // e.g., "chromium" or "chromium_headless_shell"
+
+          // Find all matching browser directories
+          const entries = fs.readdirSync(browserCacheDir);
+          const matchingDirs = entries.filter((entry: string) => {
+            const fullPath = path.join(browserCacheDir, entry);
+            return entry.startsWith(browserPattern + '-') &&
+                   fs.statSync(fullPath).isDirectory() &&
+                   entry !== path.basename(dir); // Exclude the original directory
+          }).sort().reverse(); // Sort descending to get the latest version first
+
+          // Try each matching directory
+          for (const matchingDir of matchingDirs) {
+            const alternativePath = path.join(browserCacheDir, matchingDir, ...tokens);
+            if (canAccessFile(alternativePath)) {
+              console.warn(`[Playwright] Using alternative browser version: ${matchingDir} instead of ${path.basename(dir)}`);
+              return alternativePath;
+            }
+          }
+        } catch (err) {
+          // Fallback to original path if alternative search fails
+        }
+      }
+
+      return originalPath;
     };
     const executablePathOrDie = (name: string, e: string | undefined, installByDefault: boolean, sdkLanguage: string) => {
       if (!e)
