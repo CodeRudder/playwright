@@ -378,6 +378,17 @@ const runCode = declareCommand({
   toolParams: ({ code }) => ({ code }),
 });
 
+const runScriptFile = declareCommand({
+  name: 'run-script-file',
+  description: 'Execute a local JavaScript file with Playwright page context',
+  category: 'devtools',
+  args: z.object({
+    filePath: z.string().describe('The absolute or relative path to the JavaScript file'),
+  }),
+  toolName: 'browser_run_script_file',
+  toolParams: ({ filePath }) => ({ filePath }),
+});
+
 // Tabs
 
 const tabList = declareCommand({
@@ -855,6 +866,7 @@ const commandsArray: AnyCommandSchema[] = [
   dialogDismiss,
   resize,
   runCode,
+  runScriptFile,
   deleteData,
 
   // navigation category
