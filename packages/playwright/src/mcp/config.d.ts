@@ -238,4 +238,56 @@ export type Config = {
    * Specify the language to use for code generation.
    */
   codegen?: 'typescript' | 'none';
+
+  /**
+   * Script execution security settings for browser_run_script_file tool.
+   */
+  scriptExecution?: {
+    /**
+     * List of Node.js modules that scripts are allowed to require().
+     *
+     * Default: [] (empty array - no modules allowed for security)
+     *
+     * BEST PRACTICE: Keep this list empty and extract complex logic to local files.
+     * Local files are allowed based on allowedDirectories setting.
+     *
+     * Only add modules here if you cannot extract the logic to local files:
+     * - ['lodash', 'moment']: Allow specific utility modules
+     * - ['*']: Allow all modules (not recommended - security risk)
+     */
+    allowedModules?: string[];
+
+    /**
+     * List of directories where scripts can require() local files from.
+     *
+     * Default: ['${scriptDir}', '${projectRoot}']
+     * - ${scriptDir}: Directory containing the script file (always safe)
+     * - ${projectRoot}: Project root directory (detected via git or cwd)
+     *
+     * This prevents path traversal attacks while allowing legitimate project imports.
+     *
+     * Example configurations:
+     * - ['${scriptDir}']: Only allow files in script directory (most restrictive)
+     * - ['${scriptDir}', '${projectRoot}']: Allow script dir + project root (default, recommended)
+     * - ['${scriptDir}', '${projectRoot}', '/opt/shared-utils']: Add custom absolute path directory
+     *
+     * Example project structure:
+     *   project-root/
+     *     scripts/
+     *       main-script.js          // Script file
+     *     utils/
+     *       helpers.js              // Project utilities
+     *   /opt/shared-utils/
+     *     common.js                 // Shared utilities (requires explicit config)
+     *
+     * In main-script.js with default config:
+     *   const helpers = require('../utils/helpers');     // Allowed (within projectRoot)
+     *   const local = require('./local-utils');          // Allowed (within scriptDir)
+     *   const shared = require('/opt/shared-utils/common'); // Blocked (outside allowed dirs)
+     *
+     * To allow /opt/shared-utils, add it to config:
+     *   { "scriptExecution": { "allowedDirectories": ["${scriptDir}", "${projectRoot}", "/opt/shared-utils"] } }
+     */
+    allowedDirectories?: string[];
+  };
 };

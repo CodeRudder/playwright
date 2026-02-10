@@ -106,6 +106,15 @@ export const defaultConfig: FullConfig = {
     action: 5000,
     navigation: 60000,
   },
+  scriptExecution: {
+    // Default to empty array for security - scripts cannot require Node.js modules
+    // BEST PRACTICE: Extract complex logic to local files
+    // Local files are allowed based on allowedDirectories setting
+    allowedModules: [],
+    // Default allowed directories: script directory + project root
+    // ${scriptDir} and ${projectRoot} are special variables resolved at runtime
+    allowedDirectories: ['${scriptDir}', '${projectRoot}'],
+  },
 };
 
 const defaultDaemonConfig: FullConfig = mergeConfig(defaultConfig, {
@@ -139,6 +148,10 @@ export type FullConfig = Config & {
   timeouts: {
     action: number;
     navigation: number;
+  },
+  scriptExecution: {
+    allowedModules: string[];
+    allowedDirectories: string[];
   },
   skillMode?: boolean;
   configFile?: string;
@@ -494,6 +507,10 @@ function mergeConfig(base: FullConfig, overrides: Config): FullConfig {
     timeouts: {
       ...pickDefined(base.timeouts),
       ...pickDefined(overrides.timeouts),
+    },
+    scriptExecution: {
+      ...pickDefined(base.scriptExecution),
+      ...pickDefined(overrides.scriptExecution),
     },
   } as FullConfig;
 }
