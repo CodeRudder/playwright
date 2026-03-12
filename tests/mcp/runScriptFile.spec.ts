@@ -815,7 +815,7 @@ test('security: should block require() by default', async ({ client }) => {
     expect(result.isError).toBeTruthy();
     expect(result.content[0]?.text).toContain('Security');
     expect(result.content[0]?.text).toContain('fs');
-    expect(result.content[0]?.text).toContain('not in the allowed modules list');
+    expect(result.content[0]?.text).toContain('is not allowed');
   } finally {
     fs.unlinkSync(scriptPath);
   }

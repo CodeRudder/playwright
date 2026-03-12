@@ -130,11 +130,20 @@ const runScriptFile = defineTabTool({
       // Get script parameters (default to empty object)
       const scriptParams = params.params || {};
 
-      // Add code reference with parameters
-      const paramsDisplay = Object.keys(scriptParams).length > 0
-        ? `\n// Params: ${JSON.stringify(scriptParams, null, 2)}`
-        : '';
-      response.addCode(`// Executing script from: ${resolvedPath}${paramsDisplay}\nawait (${fileContent})(page, ${JSON.stringify(scriptParams)});`);
+      // Format display: show relative path if possible, clearly separate file and params
+      const cwd = process.cwd();
+      const displayPath = resolvedPath.startsWith(cwd)
+        ? './' + path.relative(cwd, resolvedPath)
+        : resolvedPath;
+
+      // Build display message with clear separation
+      let displayMessage = `Script: ${displayPath}`;
+
+      if (Object.keys(scriptParams).length > 0) {
+        displayMessage += `\nParams:\n${JSON.stringify(scriptParams, null, 2)}`;
+      }
+
+      response.addCode(displayMessage);
 
       // Execute the script
       const __end__ = new ManualPromise<void>();
